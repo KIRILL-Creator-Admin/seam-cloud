@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>INTeam Seam Cloud</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <h1>☁️ INTeam Seam Cloud</h1>
+    <p class="subtitle">Стриминг экрана P2P между устройствами · Beta</p>
+
+    <div id="choice">
+      <div class="grid">
+        <div class="card">
+          <h2>📡 Транслировать</h2>
+          <p style="color: rgba(255,255,255,0.6); font-size: 0.9rem; margin-bottom: 16px;">
+            Запусти игру / открой экран, поделись кодом с другом
+          </p>
+          <button onclick="startHost()">Создать комнату</button>
+        </div>
+        <div class="card">
+          <h2>👀 Смотреть</h2>
+          <p style="color: rgba(255,255,255,0.6); font-size: 0.9rem; margin-bottom: 16px;">
+            Введи код комнаты от друга
+          </p>
+          <input id="joinCode" placeholder="ABC123" maxlength="6">
+          <button onclick="joinRoom()">Подключиться</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="hostView" class="hidden">
+      <span class="status waiting" id="hostStatus">⏳ Ожидание зрителя...</span>
+      <div class="room-code" id="roomCode">------</div>
+      <p style="text-align: center; color: rgba(255,255,255,0.6); font-size: 0.9rem;">
+        Отправь этот код другу
+      </p>
+      <div class="video-wrap"><video id="hostVideo" autoplay muted playsinline></video></div>
+      <button onclick="startStream()" id="startBtn" style="margin-top: 16px;">▶ Начать трансляцию</button>
+      <button onclick="stopStream()" id="stopBtn" class="hidden" style="margin-top: 8px; background: #e50914;">⏹ Остановить</button>
+    </div>
+
+    <div id="viewerView" class="hidden">
+      <span class="status idle" id="viewerStatus">Подключение...</span>
+      <div class="video-wrap"><video id="viewerVideo" autoplay playsinline></video></div>
+      <button onclick="leaveViewer()" style="margin-top: 16px; background: #e50914;">Выйти</button>
+    </div>
+
+    <p id="error" class="hidden" style="margin-top: 16px; padding: 12px; background: rgba(229,9,20,0.2); border: 1px solid #e50914; border-radius: 8px; text-align: center;"></p>
+  </div>
+
+  <script src="host.js"></script>
+  <script src="viewer.js"></script>
+  <script>
+    function showError(msg) {
+      const el = document.getElementById('error');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 4000);
+    }
+  </script>
+</body>
+</html>
