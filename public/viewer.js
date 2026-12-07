@@ -27,15 +27,27 @@ function joinRoom() {
       document.getElementById('viewerStatus').textContent = '⏳ Ожидание трансляции...';
       document.getElementById('viewerStatus').className = 'status waiting';
 
-      // Используем STUN сервер Cloudflare
+      // ИСПОЛЬЗУЕМ STUN ОТ GOOGLE
       viewerPc = new RTCPeerConnection({
-        iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }]
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' }
+        ]
       });
 
       viewerPc.ontrack = (event) => {
         document.getElementById('viewerVideo').srcObject = event.streams[0];
         document.getElementById('viewerStatus').textContent = '🔴 LIVE';
         document.getElementById('viewerStatus').className = 'status live';
+      };
+
+      // Проверка соединения
+      viewerPc.onconnectionstatechange = () => {
+        if (viewerPc.connectionState === 'connected') {
+            document.getElementById('viewerStatus').textContent = '🔴 LIVE (Подключено)';
+        } else if (viewerPc.connectionState === 'failed') {
+            document.getElementById('viewerStatus').textContent = '❌ Ошибка соединения (Нужен TURN)';
+        }
       };
 
       viewerPc.onicecandidate = (ev) => {
@@ -53,7 +65,7 @@ function joinRoom() {
     }
 
     if (msg.type === 'ice') {
-      try { await viewerPc.addIceCandidate(msg.candidate); } catch {}
+      try { await viewerPc.addIceCandidate(msg.candidate); } catch(err) { console.log(err); }
     }
 
     if (msg.type === 'host-left' || msg.type === 'stream-stopped') {

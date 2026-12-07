@@ -35,7 +35,7 @@ function startHost() {
     }
 
     if (msg.type === 'ice') {
-      try { await hostPc.addIceCandidate(msg.candidate); } catch {}
+      try { await hostPc.addIceCandidate(msg.candidate); } catch(err) { console.log(err); }
     }
 
     if (msg.type === 'viewer-left') {
@@ -58,9 +58,12 @@ async function startStream() {
 
     stream.getVideoTracks()[0].onended = () => stopStream();
 
-    // Используем STUN сервер Cloudflare (без Google)
+    // ИСПОЛЬЗУЕМ STUN ОТ GOOGLE (работает надежнее)
     hostPc = new RTCPeerConnection({
-      iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }]
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
     });
 
     stream.getTracks().forEach(track => hostPc.addTrack(track, stream));
@@ -71,12 +74,17 @@ async function startStream() {
       }
     };
 
+    // Когда соединение установлено
+    hostPc.onconnectionstatechange = () => {
+      if (hostPc.connectionState === 'connected') {
+         document.getElementById('hostStatus').textContent = '🔴 В эфире';
+      }
+    };
+
     const offer = await hostPc.createOffer();
     await hostPc.setLocalDescription(offer);
 
     hostWs.send(JSON.stringify({ type: 'offer', sdp: offer }));
-    document.getElementById('hostStatus').textContent = '🔴 В эфире';
-    document.getElementById('hostStatus').className = 'status live';
 
   } catch (err) {
     showError('Не удалось начать трансляцию: ' + err.message);
