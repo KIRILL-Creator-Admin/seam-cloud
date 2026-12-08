@@ -9,7 +9,7 @@
 <body>
   <div class="app">
     <h1>☁️ INTeam Seam Cloud</h1>
-    <p class="subtitle">Стриминг экрана P2P между устройствами · Beta</p>
+    <p class="subtitle">Стриминг экрана 60 FPS · Beta</p>
 
     <div id="choice">
       <div class="grid">
@@ -31,21 +31,35 @@
       </div>
     </div>
 
+    <!-- ХОСТ (Стример) -->
     <div id="hostView" class="hidden">
       <span class="status waiting" id="hostStatus">⏳ Ожидание зрителя...</span>
       <div class="room-code" id="roomCode">------</div>
-      <p style="text-align: center; color: rgba(255,255,255,0.6); font-size: 0.9rem;">
+      <p style="text-align: center; color: rgba(255,255,255,0.6); font-size: 0.9rem; margin-bottom: 16px;">
         Отправь этот код другу
       </p>
       <div class="video-wrap"><video id="hostVideo" autoplay muted playsinline></video></div>
-      <button onclick="startStream()" id="startBtn" style="margin-top: 16px;">▶ Начать трансляцию</button>
-      <button onclick="stopStream()" id="stopBtn" class="hidden" style="margin-top: 8px; background: #e50914;">⏹ Остановить</button>
+      
+      <div style="display: flex; gap: 10px; margin-top: 16px;">
+        <button onclick="startStream()" id="startBtn" style="flex: 2;">▶ Начать трансляцию (60 FPS)</button>
+        <button onclick="toggleMic()" id="micBtn" class="hidden" style="flex: 1; background: #06b6d4;">🎤 Микрофон ВКЛ</button>
+        <button onclick="stopStream()" id="stopBtn" class="hidden" style="flex: 1; background: #e50914;">⏹ Стоп</button>
+      </div>
     </div>
 
+    <!-- ЗРИТЕЛЬ -->
     <div id="viewerView" class="hidden">
-      <span class="status idle" id="viewerStatus">Подключение...</span>
-      <div class="video-wrap"><video id="viewerVideo" autoplay playsinline></video></div>
-      <button onclick="leaveViewer()" style="margin-top: 16px; background: #e50914;">Выйти</button>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <span class="status idle" id="viewerStatus">Подключение...</span>
+        <span id="fpsCounter" style="font-family: monospace; color: #06b6d4; font-weight: bold; font-size: 1.1rem;"></span>
+      </div>
+      
+      <div class="video-wrap"><video id="viewerVideo" autoplay playsinline style="cursor: pointer;" ondblclick="toggleFullscreen()"></video></div>
+      
+      <div style="display: flex; gap: 10px; margin-top: 16px;">
+        <button onclick="toggleFullscreen()" id="fsBtn" class="hidden" style="background: #8b5cf6;">🔲 На весь экран (или двойной клик)</button>
+        <button onclick="leaveViewer()" style="background: #e50914;">Выйти</button>
+      </div>
     </div>
 
     <p id="error" class="hidden" style="margin-top: 16px; padding: 12px; background: rgba(229,9,20,0.2); border: 1px solid #e50914; border-radius: 8px; text-align: center;"></p>
