@@ -10,10 +10,11 @@ const wss = new WebSocket.Server({ server });
 
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Комнаты: roomId -> { host: ws, viewers: Set }
 const rooms = new Map();
 
 function genRoomId() {
-  return crypto.randomBytes(3).toString('hex').toUpperCase(); 
+  return crypto.randomBytes(3).toString('hex').toUpperCase();
 }
 
 wss.on('connection', (ws) => {
@@ -26,7 +27,7 @@ wss.on('connection', (ws) => {
 
     if (msg.type === 'create') {
       const roomId = genRoomId();
-      rooms.set(roomId, { host: ws, viewer: null });
+      rooms.set(roomId, { host: ws, viewers: new Set() });
       ws.roomId = roomId;
       ws.role = 'host';
       ws.send(JSON.stringify({ type: 'created', roomId }));
@@ -39,28 +40,48 @@ wss.on('connection', (ws) => {
         ws.send(JSON.stringify({ type: 'error', message: 'Комната не найдена' }));
         return;
       }
-      if (room.viewer) {
-        ws.send(JSON.stringify({ type: 'error', message: 'Комната уже занята' }));
-        return;
-      }
-      room.viewer = ws;
+      room.viewers.add(ws);
       ws.roomId = msg.roomId;
       ws.role = 'viewer';
 
-      room.host.send(JSON.stringify({ type: 'viewer-joined' }));
-      ws.send(JSON.stringify({ type: 'joined', roomId: msg.roomId }));
+      ws.send(JSON.stringify({ type: 'joined', roomId: msg.roomId, viewersCount: room.viewers.size }));
+      room.host.send(JSON.stringify({ type: 'viewer-joined', viewersCount: room.viewers.size }));
+      
+      // Отправляем зрителю текущее состояние (какая игра запущена)
+      if (room.host.game) {
+        ws.send(JSON.stringify({ type: 'game-update', game: room.host.game }));
+      }
       return;
     }
 
-    if (['offer', 'answer', 'ice', 'stream-stopped'].includes(msg.type)) {
-      const room = rooms.get(ws.roomId);
-      if (!room) return;
+    const room = rooms.get(ws.roomId);
+    if (!room) return;
 
-      const target = ws.role === 'host' ? room.viewer : room.host;
-      if (target && target.readyState === WebSocket.OPEN) {
-        target.send(JSON.stringify(msg));
-      }
+    // Обновление статуса игры
+    if (msg.type === 'game-update') {
+      room.host.game = msg.game;
+      room.viewers.forEach(viewer => {
+        if (viewer.readyState === WebSocket.OPEN) viewer.send(JSON.stringify(msg));
+      });
       return;
+    }
+
+    // Пересылка WebRTC сигналов
+    if (['offer', 'answer', 'ice'].includes(msg.type)) {
+      if (msg.targetId) {
+        // Отправка конкретному зрителю
+        const target = msg.targetId === 'host' ? room.host : Array.from(room.viewers).find(v => v.clientId === msg.targetId);
+        if (target && target.readyState === WebSocket.OPEN) target.send(JSON.stringify({ ...msg, senderId: ws.clientId }));
+      } else {
+        // Рассылка всем
+        if (ws.role === 'host') {
+          room.viewers.forEach(viewer => {
+            if (viewer.readyState === WebSocket.OPEN) viewer.send(JSON.stringify({ ...msg, senderId: 'host' }));
+          });
+        } else {
+          if (room.host.readyState === WebSocket.OPEN) room.host.send(JSON.stringify({ ...msg, senderId: ws.clientId }));
+        }
+      }
     }
   });
 
@@ -70,21 +91,16 @@ wss.on('connection', (ws) => {
     if (!room) return;
 
     if (ws.role === 'host') {
-      if (room.viewer) {
-        room.viewer.send(JSON.stringify({ type: 'host-left' }));
-        room.viewer.roomId = null;
-      }
+      room.viewers.forEach(v => v.send(JSON.stringify({ type: 'host-left' })));
       rooms.delete(ws.roomId);
     } else {
-      room.viewer = null;
-      if (room.host.readyState === WebSocket.OPEN) {
-        room.host.send(JSON.stringify({ type: 'viewer-left' }));
-      }
+      room.viewers.delete(ws);
+      room.host.send(JSON.stringify({ type: 'viewer-left', viewersCount: room.viewers.size }));
     }
   });
+  
+  ws.clientId = crypto.randomBytes(2).toString('hex');
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-  console.log(`🚀 Seam Cloud server running on http://localhost:${PORT}`);
-});
+server.listen(PORT, () => console.log(`🚀 Seam Cloud on ${PORT}`));

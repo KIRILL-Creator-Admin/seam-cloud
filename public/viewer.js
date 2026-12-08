@@ -1,12 +1,10 @@
 let viewerWs = null;
 let viewerPc = null;
 let fpsInterval = null;
-let lastFrameTime = performance.now();
-let frameCount = 0;
 
 function joinRoom() {
   const code = document.getElementById('joinCode').value.trim().toUpperCase();
-  if (code.length !== 6) return showError('Код должен быть 6 символов');
+  if (code.length !== 6) return alert('Код должен быть 6 символов');
 
   document.getElementById('choice').classList.add('hidden');
   document.getElementById('viewerView').classList.remove('hidden');
@@ -18,25 +16,23 @@ function joinRoom() {
     const msg = JSON.parse(e.data);
 
     if (msg.type === 'error') {
-      showError(msg.message);
+      alert(msg.message);
       leaveViewer();
       return;
     }
 
-    if (msg.type === 'joined') {
-      document.getElementById('viewerStatus').textContent = '⏳ Ожидание трансляции...';
-      document.getElementById('viewerStatus').className = 'status waiting';
+    if (msg.type === 'game-update') {
+      document.getElementById('viewerGameBadge').style.display = 'block';
+      document.getElementById('viewerGameText').textContent = msg.game;
+    }
 
-      viewerPc = new RTCPeerConnection({
-        iceServers: [
-          { urls: 'stun:stun.l.google.com:19302' },
-          { urls: 'stun:stun1.l.google.com:19302' }
-        ]
-      });
+    if (msg.type === 'joined') {
+      document.getElementById('viewerStatus').textContent = '⏳ Ожидание запуска игры...';
+      
+      viewerPc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
 
       viewerPc.ontrack = (event) => {
-        const video = document.getElementById('viewerVideo');
-        video.srcObject = event.streams[0];
+        document.getElementById('viewerVideo').srcObject = event.streams[0];
         document.getElementById('viewerStatus').textContent = '🔴 LIVE';
         document.getElementById('viewerStatus').className = 'status live';
         document.getElementById('fsBtn').classList.remove('hidden');
@@ -63,49 +59,40 @@ function joinRoom() {
       document.getElementById('viewerStatus').textContent = 'Трансляция остановлена';
       document.getElementById('viewerStatus').className = 'status idle';
       document.getElementById('viewerVideo').srcObject = null;
-      document.getElementById('fsBtn').classList.add('hidden');
-      stopFpsCounter();
     }
   };
 }
 
-// --- СЧЕТЧИК FPS ---
 function startFpsCounter() {
   const video = document.getElementById('viewerVideo');
-  stopFpsCounter();
+  let lastFrameCount = 0;
+  let lastTime = performance.now();
   
+  clearInterval(fpsInterval);
   fpsInterval = setInterval(() => {
     if (video.getVideoPlaybackQuality) {
       const quality = video.getVideoPlaybackQuality();
       const now = performance.now();
-      const fps = Math.round((quality.totalVideoFrames - frameCount) / ((now - lastFrameTime) / 1000));
+      const fps = Math.round((quality.totalVideoFrames - lastFrameCount) / ((now - lastTime) / 1000));
       
-      frameCount = quality.totalVideoFrames;
-      lastFrameTime = now;
+      lastFrameCount = quality.totalVideoFrames;
+      lastTime = now;
       
       document.getElementById('fpsCounter').textContent = `⚡ ${fps} FPS`;
     }
   }, 1000);
 }
 
-function stopFpsCounter() {
-  clearInterval(fpsInterval);
-  document.getElementById('fpsCounter').textContent = '';
-}
-
 function toggleFullscreen() {
   const videoWrap = document.querySelector('#viewerView .video-wrap');
-  if (!document.fullscreenElement) {
-    videoWrap.requestFullscreen().catch(err => showError('Ошибка фуллскрина'));
-  } else {
-    document.exitFullscreen();
-  }
+  if (!document.fullscreenElement) videoWrap.requestFullscreen().catch(()=>{});
+  else document.exitFullscreen();
 }
 
 function leaveViewer() {
   if (viewerPc) viewerPc.close();
   if (viewerWs) viewerWs.close();
+  clearInterval(fpsInterval);
   document.getElementById('viewerView').classList.add('hidden');
   document.getElementById('choice').classList.remove('hidden');
-  stopFpsCounter();
 }

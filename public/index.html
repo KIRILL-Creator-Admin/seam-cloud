@@ -9,40 +9,53 @@
 <body>
   <div class="app">
     <h1>☁️ INTeam Seam Cloud</h1>
-    <p class="subtitle">Стриминг экрана 60 FPS · Beta</p>
+    <p class="subtitle">Игровой стриминг 60+ FPS · Мультиплеер</p>
 
     <div id="choice">
       <div class="grid">
         <div class="card">
           <h2>📡 Транслировать</h2>
           <p style="color: rgba(255,255,255,0.6); font-size: 0.9rem; margin-bottom: 16px;">
-            Запусти игру / открой экран, поделись кодом с другом
+            Выберите игру, запустите экран и поделитесь кодом
           </p>
+          <select id="gameSelect" style="width: 100%; padding: 12px; background: rgba(0,0,0,0.3); color: white; border: 1px solid #06b6d4; border-radius: 8px; margin-bottom: 12px;">
+            <option value="Меню Windows / Рабочий стол">Рабочий стол</option>
+            <option value="Minecraft">Minecraft</option>
+            <option value="GTA V">GTA V</option>
+            <option value="CS2">CS2</option>
+            <option value="Roblox">Roblox</option>
+            <option value="Dota 2">Dota 2</option>
+            <option value="Cyberpunk 2077">Cyberpunk 2077</option>
+            <option value="Другая игра">Другая игра...</option>
+          </select>
           <button onclick="startHost()">Создать комнату</button>
         </div>
         <div class="card">
           <h2>👀 Смотреть</h2>
-          <p style="color: rgba(255,255,255,0.6); font-size: 0.9rem; margin-bottom: 16px;">
-            Введи код комнаты от друга
-          </p>
           <input id="joinCode" placeholder="ABC123" maxlength="6">
           <button onclick="joinRoom()">Подключиться</button>
         </div>
       </div>
     </div>
 
-    <!-- ХОСТ (Стример) -->
+    <!-- ХОСТ -->
     <div id="hostView" class="hidden">
-      <span class="status waiting" id="hostStatus">⏳ Ожидание зрителя...</span>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <span class="status waiting" id="hostStatus">⏳ Ожидание зрителей...</span>
+        <span id="hostViewers" style="font-weight: bold; color: #ffd966;">👥 0 зрителей</span>
+      </div>
       <div class="room-code" id="roomCode">------</div>
-      <p style="text-align: center; color: rgba(255,255,255,0.6); font-size: 0.9rem; margin-bottom: 16px;">
-        Отправь этот код другу
-      </p>
-      <div class="video-wrap"><video id="hostVideo" autoplay muted playsinline></video></div>
+      
+      <div class="video-wrap">
+        <video id="hostVideo" autoplay muted playsinline></video>
+        <div id="gameBadge" style="position: absolute; bottom: 10px; left: 10px; background: rgba(0,0,0,0.8); padding: 6px 12px; border-radius: 8px; font-weight: bold; border: 1px solid #ffd966; color: #ffd966; display: none;">
+          🎮 <span id="currentGameText">Игра</span>
+        </div>
+      </div>
       
       <div style="display: flex; gap: 10px; margin-top: 16px;">
-        <button onclick="startStream()" id="startBtn" style="flex: 2;">▶ Начать трансляцию (60 FPS)</button>
-        <button onclick="toggleMic()" id="micBtn" class="hidden" style="flex: 1; background: #06b6d4;">🎤 Микрофон ВКЛ</button>
+        <button onclick="startStream()" id="startBtn" style="flex: 2;">▶ Начать эфир</button>
+        <button onclick="toggleMic()" id="micBtn" class="hidden" style="flex: 1; background: #06b6d4;">🎤 Мик ВКЛ</button>
         <button onclick="stopStream()" id="stopBtn" class="hidden" style="flex: 1; background: #e50914;">⏹ Стоп</button>
       </div>
     </div>
@@ -54,26 +67,21 @@
         <span id="fpsCounter" style="font-family: monospace; color: #06b6d4; font-weight: bold; font-size: 1.1rem;"></span>
       </div>
       
-      <div class="video-wrap"><video id="viewerVideo" autoplay playsinline style="cursor: pointer;" ondblclick="toggleFullscreen()"></video></div>
+      <div class="video-wrap">
+        <video id="viewerVideo" autoplay playsinline style="cursor: pointer;" ondblclick="toggleFullscreen()"></video>
+        <div id="viewerGameBadge" style="position: absolute; bottom: 10px; left: 10px; background: rgba(0,0,0,0.8); padding: 6px 12px; border-radius: 8px; font-weight: bold; border: 1px solid #ffd966; color: #ffd966; display: none;">
+          🎮 <span id="viewerGameText">Игра</span>
+        </div>
+      </div>
       
       <div style="display: flex; gap: 10px; margin-top: 16px;">
-        <button onclick="toggleFullscreen()" id="fsBtn" class="hidden" style="background: #8b5cf6;">🔲 На весь экран (или двойной клик)</button>
-        <button onclick="leaveViewer()" style="background: #e50914;">Выйти</button>
+        <button onclick="toggleFullscreen()" id="fsBtn" class="hidden" style="background: #8b5cf6; flex: 1;">🔲 На весь экран</button>
+        <button onclick="leaveViewer()" style="background: #e50914; flex: 1;">Выйти</button>
       </div>
     </div>
-
-    <p id="error" class="hidden" style="margin-top: 16px; padding: 12px; background: rgba(229,9,20,0.2); border: 1px solid #e50914; border-radius: 8px; text-align: center;"></p>
   </div>
 
   <script src="host.js"></script>
   <script src="viewer.js"></script>
-  <script>
-    function showError(msg) {
-      const el = document.getElementById('error');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      setTimeout(() => el.classList.add('hidden'), 4000);
-    }
-  </script>
 </body>
 </html>
